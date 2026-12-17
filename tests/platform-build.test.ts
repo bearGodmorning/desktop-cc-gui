@@ -36,8 +36,25 @@ test("Windows keeps explicit Rust coverage: release runs the lib suite, the arti
   assert.match(release, /run: cargo test --manifest-path src-tauri\/Cargo\.toml --lib/);
   assert.doesNotMatch(release, /continue-on-error: true/);
   const artifact = read(".github/workflows/build-windows-artifact.yml");
-  assert.match(artifact, /run: cargo test --manifest-path src-tauri\/Cargo\.toml --tests --no-run/);
+  assert.match(artifact, /run: cargo test --manifest-path src-tauri\/Cargo\.toml --release --tests --no-run/);
   assert.doesNotMatch(artifact, /continue-on-error: true/);
+});
+
+test("Windows Rust checks and installer builds run in disposable Actions runners", () => {
+  const rust = read(".github/workflows/windows-lib-tests.yml");
+  assert.match(rust, /pull_request:/);
+  assert.match(rust, /workflow_dispatch:/);
+  assert.match(rust, /concurrency:/);
+  assert.match(rust, /swatinem\/rust-cache@/);
+  assert.match(rust, /cancel-in-progress: true/);
+
+  const artifact = read(".github/workflows/build-windows-artifact.yml");
+  assert.match(artifact, /types: \[labeled, synchronize, ready_for_review\]/);
+  assert.match(artifact, /github\.event\.label\.name == 'build-windows'/);
+  assert.match(artifact, /contains\(github\.event\.pull_request\.labels\.\*\.name, 'build-windows'\)/);
+  assert.match(artifact, /swatinem\/rust-cache@/);
+  assert.match(artifact, /retention-days: 7/);
+  assert.match(artifact, /workflow_dispatch:/);
 });
 
 // Packaged builds apply their CSP plus a build step that tags every inline
